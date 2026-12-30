@@ -1,0 +1,28 @@
+# Generated executable and payload files
+/vuln_program
+/attack_string
+/shell_string
+
+# Compiled object files
+*.o
+
+# Core dumps
+/core
+/core.*
+*.core
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Local Python environments
+.venv/
+venv/
+
+# Editor temporary files
+*.swp
+*.swo
+*~
+
+# macOS files
+.DS_Store
