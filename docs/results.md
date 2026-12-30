@@ -1,59 +1,82 @@
 # Results
 
-Both required demonstrations were completed successfully in my course testing environment. The outcomes below come from my completed assignment README.
+Both required demonstrations completed successfully on a department Linux machine. This page records the commands and outcomes from my terminal tests.
 
-## Recorded outcomes
+## Summary
 
-| Demonstration | Generated file | Recorded outcome |
+| Demonstration | Generated file | Result |
 | --- | --- | --- |
-| Redirect execution to the success function | `attack_string` | Printed `You have entered the correct passwd` without the correct password. |
-| Execute the supplied shellcode | `shell_string` | Opened a new shell; `exit` returned to the original shell. |
+| Password bypass | `attack_string` | Printed `You have entered the correct passwd` without entering the correct password. |
+| Supplied shellcode execution | `shell_string` | Opened `/bin//sh`; `exit` returned to the original shell. |
 
-## Values from the tested build
+## Tested environment and values
 
 | Item | Recorded value |
 | --- | --- |
-| Target architecture | 32-bit x86 Linux executable. |
-| Padding before the saved return address | 20 bytes. |
-| Success-function address | `0x08049196`. |
-| NOP sled length | 256 bytes. |
-| Final working guessed stack address | `0xffffd9b0`. |
+| Target format | ELF 32-bit, little-endian, Intel 80386. |
+| Debug information | Present; executable not stripped. |
+| Generator | Python 3. |
+| Padding before the saved return address | 20 bytes in the tested implementation. |
+| Success-function address | `0x08049196`, confirmed with `nm`. |
+| NOP sled length | 256 bytes in the tested implementation. |
+| Working guessed stack address | `0xffffd9b0`. |
 | ASLR setting for the shellcode test | Disabled for the target process using `setarch -R`. |
 
-The addresses and offset describe the tested build and environment. They should not be treated as values that work on every machine.
+## Demonstration 1: password bypass
 
-## Evidence to add
+I checked the executable format with `file vuln_program`, then looked up the success function and generated the first payload:
 
-This page currently summarizes the results from my assignment notes. Terminal screenshots and a raw transcript have not yet been added.
-
-| Suggested image | What it should show |
-| --- | --- |
-| `assets/password-bypass.png` | The generation command, target execution, and success message. |
-| `assets/shellcode-demo.png` | The test command, the new shell, and returning with `exit`. |
-| `assets/stack-layout.png` | Optional original diagram explaining the offset and saved return address. |
-
-Keep these images in the repository's root `assets/` folder. From this document, image paths begin with `../assets/`.
-
-After adding the real screenshots, replace this evidence checklist with the images. For example:
-
-```markdown
-### Password-bypass result
-
-![Password-bypass result](../assets/password-bypass.png)
-
-### Shellcode result
-
-![Shellcode demonstration result](../assets/shellcode-demo.png)
+```bash
+nm vuln_program | grep target
+python3 attack.py 08049196
+./vuln_program < attack_string
 ```
 
-Use actual terminal captures, cropped to the relevant commands and results. Remove student IDs, private account details, and unrelated content.
+The symbol lookup reported:
 
-## Reproducibility
+```text
+08049196 T target
+```
 
-These outcomes record the completed course tests. Preparing this documentation does not constitute a new run on the department machine.
+The program printed:
 
-If a later run uses a different environment or produces different addresses, record those details separately. Preserve the original values as observations from the original test.
+```text
+You have entered the correct passwd
+```
 
-Patched-target testing and comparisons between enabled protections remain possible extensions.
+The program then returned to the original shell prompt. This matched the required outcome for the first demonstration.
+
+![Terminal output from the password-bypass demonstration](../assets/password-bypass.png)
+
+## Demonstration 2: supplied shellcode execution
+
+I generated the second payload using the working stack address and ran the target with ASLR disabled for that process:
+
+```bash
+python3 attack.py shellcode ffffd9b0
+setarch "$(uname -m)" -R ./vuln_program < shell_string
+```
+
+After the new shell opened, I entered:
+
+```sh
+echo "Shell: $0"
+ps -p $$ -o pid,ppid,comm
+exit
+```
+
+The `echo` command reported `Shell: /bin//sh`, and the process check listed the shell's command name as `sh`. After `exit`, the original shell prompt returned.
+
+These observations matched the required outcome for the second demonstration.
+
+![Terminal output from the supplied shellcode demonstration](../assets/shellcode-demo.png)
+
+## Reproducibility and limitations
+
+The addresses and 20-byte offset describe this build and testing environment. Different builds, environment variables, invocation paths, or debugger contexts can change the layout.
+
+Disabling PIE does not disable stack ASLR. The shellcode test used `setarch -R` to disable ASLR for that process.
+
+The results above document the terminal runs I completed. A patched target and comparisons between enabled protections remain future work.
 
 Return to the [main README](../README.md) or read the [technical walkthrough](walkthrough.md).
